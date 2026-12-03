@@ -1,0 +1,37 @@
+$kind: http-request
+url: "{{baseUrl}}/vehicle/:id"
+method: GET
+pathVariables:
+  id: "{{vehicleID}}"
+auth:
+  type: jwt
+  credentials:
+    isSecretBase64Encoded: true
+    secret: "{{jwtSecret}}"
+    algorithm: HS256
+    payload: "{}"
+    addTokenTo: header
+    headerPrefix: Bearer
+    queryParamKey: token
+    header: "{}"
+scripts:
+  - type: afterResponse
+    code: |-
+      const vinDecode = pm.require('npm:vin-decode@0.2.0');
+      const qaWorkshopPackage = pm.require('@postvehicle-enterprise-team-e4a517fc-a1d7-4688-b081-a221c497/qa-workshop-package');
+      pm.test("VIN is a validly formatted string", function () {
+          var jsonData = pm.response.json();
+          var vin = jsonData.vehicle.vin;
+          pm.expect(vin).to.be.a.string;
+          pm.expect(qaWorkshopPackage.isValidVIN(vin)).to.be.true;
+
+          console.log("Decoded VIN: ");
+          console.log(vinDecode(vin).decode());
+      });
+    language: text/javascript
+    packages:
+      npm:vin-decode@0.2.0:
+        id: npm:vin-decode@0.2.0
+      "@postvehicle-enterprise-team-e4a517fc-a1d7-4688-b081-a221c497/qa-workshop-package":
+        id: 01a23d10-0aab-784b-b8d2-5d2701745f62
+order: 2000
